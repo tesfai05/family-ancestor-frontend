@@ -684,6 +684,8 @@ document.getElementById("personForm").addEventListener("submit", async event => 
         await refreshPeople();
 
         modal.hide();
+        // After saving the person successfully
+        await uploadProfilePhoto(personId);
 
         // Open the saved person's profile
         await openProfile(personId);
@@ -698,6 +700,9 @@ document.getElementById("personForm").addEventListener("submit", async event => 
         }
     }
 });
+
+document.getElementById("profilePhotoInput")
+    ?.addEventListener("change", previewProfilePhoto);
 
 async function deletePerson(id) {
     const person = personById(id);
@@ -1319,6 +1324,59 @@ function escapeTreeText(value) {
         '"': "&quot;",
         "'": "&#39;"
     })[char]);
+}
+
+// PROFILE PICTURE
+
+function previewProfilePhoto(event) {
+    const file = event.target.files[0];
+    const preview = document.getElementById("profilePhotoPreview");
+
+    if (!file) return;
+
+    if (!["image/jpeg", "image/png"].includes(file.type)) {
+        alert("Please select a JPG or PNG image.");
+        event.target.value = "";
+        preview.style.display = "none";
+        return;
+    }
+
+    preview.src = URL.createObjectURL(file);
+    preview.style.display = "block";
+}
+
+
+async function uploadProfilePhoto(personId) {
+    const input = document.getElementById("profilePhotoInput");
+
+    if (!input || !input.files.length) {
+        return;
+    }
+
+    const file = input.files[0];
+
+    const formData = new FormData();
+
+    // Assumes your backend uses @RequestParam("file")
+    formData.append("file", file);
+
+    const response = await fetch(
+        `${API_BASE_URL}/${personId}/photo`,
+        {
+            method: "POST",
+            body: formData
+        }
+    );
+
+    if (!response.ok) {
+        const errorMessage = await response.text();
+
+        throw new Error(
+            errorMessage || "Failed to upload profile picture."
+        );
+    }
+
+    console.log("Profile picture uploaded successfully.");
 }
 
 
