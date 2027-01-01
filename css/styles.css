@@ -325,3 +325,125 @@ body {
     gap: 10px;
     margin-left: auto;
 }
+
+
+/* TREE */
+
+
+/* Combined Family Tree */
+
+.family-tree {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 30px;
+    padding: 20px;
+}
+
+.tree-section {
+    width: 100%;
+    text-align: center;
+    padding: 20px;
+    background: #f8fafc;
+    border: 1px solid #dee5ed;
+    border-radius: 12px;
+}
+
+.tree-section h5 {
+    color: var(--navy);
+    margin-bottom: 20px;
+}
+
+.root-section {
+    background: #edf5ff;
+    border: 2px solid var(--blue);
+}
+
+.tree-person-card {
+    display: inline-flex;
+    margin: 8px;
+}
+
+.tree-person-link {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    min-width: 130px;
+    padding: 12px;
+    border: 1px solid #d5dce5;
+    border-radius: 12px;
+    background: white;
+    color: var(--navy);
+    font-weight: 600;
+    cursor: pointer;
+    transition: .2s;
+}
+
+.tree-person-link:hover {
+    border-color: var(--blue);
+    box-shadow: 0 3px 12px rgba(0,0,0,.12);
+    transform: translateY(-2px);
+}
+
+.tree-person-photo,
+.tree-person-placeholder {
+    width: 65px;
+    height: 65px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.tree-person-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #e5eaf0;
+    font-size: 28px;
+    color: #63758a;
+}
+
+.tree-branch {
+    margin: 12px auto;
+    padding: 10px;
+    max-width: 700px;
+    border-left: 2px solid #c4d2e2;
+    text-align: left;
+}
+
+.tree-branch summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--blue);
+    padding: 8px;
+}
+
+.tree-children {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    padding: 12px;
+}
+
+.ancestor-node,
+.descendant-node {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 8px;
+}
+
+@media (max-width: 576px) {
+    .family-tree {
+        padding: 5px;
+    }
+
+    .tree-section {
+        padding: 10px;
+    }
+
+    .tree-person-link {
+        min-width: 110px;
+    }
+}

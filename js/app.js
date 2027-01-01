@@ -957,6 +957,10 @@ function renderApiProfile(person) {
                 onclick="showEditPerson(${person.id})">
                 Edit profile
               </button>
+              <button class="btn btn-outline-success"
+                onclick="openFamilyTree(${person.id})">
+                <i class="bi bi-diagram-3"></i> Family Tree
+              </button>
             </div>
         </div>
 
@@ -1035,6 +1039,286 @@ function renderApiProfile(person) {
 
         </div>
     `;
+}
+
+// =======TREE========
+
+async function openFamilyTree(personId) {
+    const main = document.getElementById("mainContent");
+
+    // Display loading state
+    main.innerHTML = `
+        <div class="container-fluid family-tree-page">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h3>Family Tree</h3>
+                    <p class="text-secondary">
+                        Explore your family across generations.
+                    </p>
+                </div>
+
+                <button class="btn btn-outline-secondary"
+                        onclick="openProfile(${personId})">
+                    <i class="bi bi-person"></i> Back to Profile
+                </button>
+            </div>
+
+            <div id="familyTreeContainer">
+                <div class="text-center p-4">
+                    <div class="spinner-border text-primary"></div>
+                    <p class="mt-2">Loading family tree...</p>
+                </div>
+            </div>
+        </div>
+    `;
+
+    try {
+        const response = await fetch(
+            `${API_BASE_URL}/${personId}/complete-family-tree?ancestorDepth=4&descendantDepth=3`
+        );
+
+        if (!response.ok) {
+            throw new Error("Failed to load family tree.");
+        }
+
+        const familyTree = await response.json();
+
+        console.log("Combined Family Tree:", familyTree);
+
+        // Render the tree after receiving API data
+        renderCombinedFamilyTree(familyTree);
+
+    } catch (error) {
+        console.error("Family tree loading error:", error);
+
+        main.innerHTML = `
+            <div class="container-fluid family-tree-page">
+                <button class="btn btn-outline-secondary mb-3"
+                        onclick="openProfile(${personId})">
+                    <i class="bi bi-arrow-left"></i> Back to Profile
+                </button>
+
+                <div class="alert alert-danger">
+                    Unable to load the family tree.
+                    ${escapeTreeText(error.message)}
+                </div>
+            </div>
+        `;
+    }
+}
+
+
+
+function renderCombinedFamilyTree(tree) {
+    const container = document.getElementById("familyTreeContainer");
+
+    if (!container || !tree) return;
+
+    const root = tree.person;
+    const ancestors = tree.ancestors;
+    const descendants = tree.descendants;
+    const siblings = tree.siblings || [];
+
+    const hasAncestors =
+        ancestors &&
+        ancestors.person &&
+        (ancestors.father || ancestors.mother);
+
+    const hasDescendants =
+        descendants &&
+        ((descendants.children || []).length > 0 ||
+         (descendants.spouses || []).length > 0);
+
+    container.innerHTML = `
+        <div class="family-tree">
+
+            ${hasAncestors ? `
+                <section class="tree-section">
+                    <h5>
+                        <i class="bi bi-arrow-up-circle"></i>
+                        Ancestors
+                    </h5>
+
+                    ${renderAncestorNode(ancestors)}
+                </section>
+            ` : ""}
+
+            <section class="tree-section root-section">
+                <h5>
+                    <i class="bi bi-person-circle"></i>
+                    Selected Person
+                </h5>
+
+                ${renderPersonCard(root)}
+
+                ${siblings.length ? `
+                    <details class="tree-branch">
+                        <summary>
+                            Siblings (${siblings.length})
+                        </summary>
+
+                        <div class="tree-children">
+                            ${siblings.map(renderPersonCard).join("")}
+                        </div>
+                    </details>
+                ` : ""}
+            </section>
+
+            ${hasDescendants ? `
+                <section class="tree-section">
+                    <h5>
+                        <i class="bi bi-arrow-down-circle"></i>
+                        Descendants
+                    </h5>
+
+                    ${renderDescendantNode(descendants)}
+                </section>
+            ` : ""}
+
+        </div>
+    `;
+}
+
+
+
+// Display a person card with profile navigation
+function renderPersonCard(person) {
+    if (!person) return "";
+
+    const name = escapeTreeText(
+        person.displayName || person.firstName || "Unknown"
+    );
+
+    const photo = person.photoUrl
+        ? `${API_BASE_URL.replace("/api/persons", "")}${person.photoUrl}`
+        : null;
+
+    return `
+        <div class="tree-person-card">
+
+            <button type="button"
+                    class="tree-person-link"
+                    onclick="openProfile(${Number(person.id)})">
+
+                ${
+                    photo
+                    ? `<img src="${escapeTreeText(photo)}"
+                            alt="${name}"
+                            class="tree-person-photo"
+                            onerror="this.style.display='none'">`
+                    : `<div class="tree-person-placeholder">
+                            <i class="bi bi-person"></i>
+                       </div>`
+                }
+
+                <span>${name}</span>
+            </button>
+
+        </div>
+    `;
+}
+
+
+// Display ancestors recursively
+
+
+function renderAncestorNode(node, isRoot = true) {
+    if (!node || !node.person) return "";
+
+    const parents = [];
+
+    if (node.father) {
+        parents.push(renderAncestorNode(node.father, false));
+    }
+
+    if (node.mother) {
+        parents.push(renderAncestorNode(node.mother, false));
+    }
+
+    // Selected person: show only their parents, not themselves.
+    if (isRoot) {
+        return parents.length ? `
+            <div class="ancestor-node">
+                <div class="tree-children">
+                    ${parents.join("")}
+                </div>
+            </div>
+        ` : "";
+    }
+
+    // Ancestors: show their person card and their own parents.
+    return `
+        <div class="ancestor-node">
+
+            ${renderPersonCard(node.person)}
+
+            ${parents.length ? `
+                <details class="tree-branch" open>
+                    <summary>
+                        Parents (${parents.length})
+                    </summary>
+
+                    <div class="tree-children">
+                        ${parents.join("")}
+                    </div>
+                </details>
+            ` : ""}
+
+        </div>
+    `;
+}
+
+
+// Display descendants and spouses recursively
+function renderDescendantNode(person) {
+    if (!person) return "";
+
+    const spouses = person.spouses || [];
+    const children = person.children || [];
+
+    return `
+        <div class="descendant-node">
+
+            ${renderPersonCard(person)}
+
+            ${spouses.length ? `
+                <details class="tree-branch">
+                    <summary>
+                        Spouses (${spouses.length})
+                    </summary>
+
+                    <div class="tree-children">
+                        ${spouses.map(renderPersonCard).join("")}
+                    </div>
+                </details>
+            ` : ""}
+
+            ${children.length ? `
+                <details class="tree-branch">
+                    <summary>
+                        Children (${children.length})
+                    </summary>
+
+                    <div class="tree-children">
+                        ${children.map(renderDescendantNode).join("")}
+                    </div>
+                </details>
+            ` : ""}
+
+        </div>
+    `;
+}
+
+
+// Safely display API-provided text
+function escapeTreeText(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[char]);
 }
 
 
