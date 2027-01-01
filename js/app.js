@@ -531,6 +531,7 @@ function updateParentOptions() {
 document.getElementById("personGender").addEventListener("change", updateParentOptions);
 
 function showAddPerson(parentId = null) {
+    resetProfilePhotoPreview();
     const form = document.getElementById("personForm");
 
     form.reset();
@@ -562,6 +563,7 @@ function showAddPerson(parentId = null) {
 }
 function showEditPerson(id) {
   const p = personById(id);
+  setProfilePhotoPreview(p)
   if (!p) return;
   document.getElementById("personForm").reset();
   document.getElementById("personId").value = p.id;
@@ -1377,6 +1379,35 @@ async function uploadProfilePhoto(personId) {
     }
 
     console.log("Profile picture uploaded successfully.");
+}
+
+function resetProfilePhotoPreview() {
+    const input = document.getElementById("profilePhotoInput");
+    const preview = document.getElementById("profilePhotoPreview");
+
+    if (input) {
+        input.value = "";
+    }
+
+    if (preview) {
+        preview.src = "";
+        preview.style.display = "none";
+    }
+}
+
+function setProfilePhotoPreview(person) {
+    const input = document.getElementById("profilePhotoInput");
+    const preview = document.getElementById("profilePhotoPreview");
+
+    if (input) input.value = "";
+
+    if (person.photoUrl) {
+        preview.src = `${API_BASE_URL.replace("/api/persons", "")}${person.photoUrl}?t=${Date.now()}`;
+        preview.style.display = "block";
+    } else {
+        preview.src = "";
+        preview.style.display = "none";
+    }
 }
 
 
